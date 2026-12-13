@@ -1,0 +1,279 @@
+{
+  "info": {
+    "name": "Firefly III 接口测试",
+    "description": "Firefly III API v1 接口测试集合：鉴权、账目、交易 CRUD 与异常/安全场景。导入后请先设置 base_url 与 token 环境变量。",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "01 鉴权 - About",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "url": { "raw": "{{base_url}}/api/v1/about", "host": ["{{base_url}}"], "path": ["api", "v1", "about"] }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('状态码 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test('返回版本信息', function () {",
+              "    pm.expect(pm.response.json().data).to.have.property('version');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 账户 - 列表",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "url": { "raw": "{{base_url}}/api/v1/accounts", "host": ["{{base_url}}"], "path": ["api", "v1", "accounts"] }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('状态码 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test('返回 data 数组', function () {",
+              "    pm.expect(pm.response.json().data).to.be.an('array');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 账户 - 详情",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "url": { "raw": "{{base_url}}/api/v1/accounts/1", "host": ["{{base_url}}"], "path": ["api", "v1", "accounts", "1"] }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('状态码 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test('id 为 1', function () {",
+              "    pm.expect(pm.response.json().data.id).to.eql('1');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 账户 - 不存在（404）",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "url": { "raw": "{{base_url}}/api/v1/accounts/999999", "host": ["{{base_url}}"], "path": ["api", "v1", "accounts", "999999"] }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('状态码 404', function () {",
+              "    pm.response.to.have.status(404);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 账户 - 未授权（401）",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "url": { "raw": "{{base_url}}/api/v1/accounts", "host": ["{{base_url}}"], "path": ["api", "v1", "accounts"] }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('状态码 401', function () {",
+              "    pm.response.to.have.status(401);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 账户 - 创建",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"接口测试账户\",\n  \"type\": \"asset\",\n  \"account_role\": \"defaultAsset\",\n  \"currency_code\": \"CNY\",\n  \"opening_balance\": \"0\",\n  \"opening_balance_date\": \"2026-01-01\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": { "raw": "{{base_url}}/api/v1/accounts", "host": ["{{base_url}}"], "path": ["api", "v1", "accounts"] }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('创建成功（200/201）', function () {",
+              "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+              "});",
+              "pm.test('返回新账户 id', function () {",
+              "    pm.expect(pm.response.json().data).to.have.property('id');",
+              "});",
+              "var id = pm.response.json().data.id;",
+              "if (id) { pm.environment.set('account_id', id); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 账户 - 更新",
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"更新后的账户\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": { "raw": "{{base_url}}/api/v1/accounts/{{account_id}}", "host": ["{{base_url}}"], "path": ["api", "v1", "accounts", "{{account_id}}"] }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('状态码 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test('名称已更新', function () {",
+              "    pm.expect(pm.response.json().data.attributes.name).to.eql('更新后的账户');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 账户 - 删除",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "url": { "raw": "{{base_url}}/api/v1/accounts/{{account_id}}", "host": ["{{base_url}}"], "path": ["api", "v1", "accounts", "{{account_id}}"] }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('删除成功（200/204）', function () {",
+              "    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 交易 - 列表",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "url": { "raw": "{{base_url}}/api/v1/transactions", "host": ["{{base_url}}"], "path": ["api", "v1", "transactions"] }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('状态码 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test('返回 data 数组', function () {",
+              "    pm.expect(pm.response.json().data).to.be.an('array');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10 交易 - 创建转账",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"transactions\": [\n    {\n      \"type\": \"transfer\",\n      \"date\": \"2026-01-01\",\n      \"amount\": \"10.50\",\n      \"description\": \"测试转账\",\n      \"source_id\": \"1\",\n      \"destination_id\": \"3\"\n    }\n  ]\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": { "raw": "{{base_url}}/api/v1/transactions", "host": ["{{base_url}}"], "path": ["api", "v1", "transactions"] }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('创建成功（200/201）', function () {",
+              "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+              "});",
+              "pm.test('返回交易 id', function () {",
+              "    pm.expect(pm.response.json().data).to.have.property('id');",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
